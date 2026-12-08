@@ -293,6 +293,8 @@ extraManifests:
                   value: MySQL_Endpoint_Server
                 - name: AI_MODELS_FILE
                   value: /opt/finsights-ai-service/configs/models.yaml
+                - name: AGENT_TIMEOUT_SECONDS
+                  value: "120"
                 - name: MYSQL_AI_RO_PASSWORD
                   valueFrom:
                     secretKeyRef:
