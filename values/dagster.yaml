@@ -266,7 +266,7 @@ extraManifests:
                 sizeLimit: 256Mi
           containers:
             - name: ai-api
-              image: ghcr.io/minhphu05/finsights-ai-service:api-a52abc7e96ed5fbe53bd3a3f784194d79a857200
+              image: ghcr.io/minhphu05/finsights-ai-service:api-8304a36df73c650638144f96cab5215d5a8974d9
               imagePullPolicy: IfNotPresent
               ports:
                 - name: http
