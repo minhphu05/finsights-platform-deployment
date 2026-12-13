@@ -155,6 +155,8 @@ dagster-user-deployments:
           value: "mysql+pymysql://finsights_market_data_app:$(MYSQL_SCRAPING_APP_PASSWORD)@129.221.137.201:3306/finsights_market_data?charset=utf8mb4"
         - name: NEWS_DATABASE_URL
           value: "mysql+pymysql://finsights_news_app:$(MYSQL_NEWS_APP_PASSWORD)@129.221.137.201:3306/finsights_news?charset=utf8mb4"
+        - name: MARKET_READ_MODEL_DATABASE_URL
+          value: "mysql+pymysql://finsights_market_publisher:$(MYSQL_MARKET_APP_PASSWORD)@129.221.137.201:3306/finsights_market?charset=utf8mb4"
         - name: SCRAPING_DATABASE_URL
           value: "mysql+pymysql://finsights_scraping_app:$(MYSQL_SCRAPING_APP_PASSWORD)@129.221.137.201:3306/finsights_scraping?charset=utf8mb4"
         - name: MYSQL_NODE_2_TLS_CA_FILE
@@ -260,6 +262,12 @@ extraManifests:
             - name: provider-keys
               persistentVolumeClaim:
                 claimName: finsights-ai-api-provider-keys
+            - name: mysql-node-1-ca
+              configMap:
+                name: mysql-ca-certificates
+                items:
+                  - key: mysql-node-1-ca.pem
+                    path: mysql-node-1-ca.pem
             # Cache of paid rerank answers; the root filesystem is read-only.
             - name: eval-snapshots
               emptyDir:
@@ -274,6 +282,10 @@ extraManifests:
               volumeMounts:
                 - name: provider-keys
                   mountPath: /opt/finsights-ai-service/data
+                - name: mysql-node-1-ca
+                  mountPath: /opt/finsights-ai-service/certs/mysql-node-1-ca.pem
+                  subPath: mysql-node-1-ca.pem
+                  readOnly: true
                 - name: eval-snapshots
                   mountPath: /opt/finsights-ai-service/evals/snapshots
               env:
@@ -411,23 +423,23 @@ extraManifests:
     data:
       mysql-node-1-ca.pem: |
         -----BEGIN CERTIFICATE-----
-        MIIDGTCCAgGgAwIBAgIUftOK3ZzedLegTTVVFf+KWN4GsS8wDQYJKoZIhvcNAQEL
-        BQAwHDEaMBgGA1UEAwwRTXlTUUxfRW5kcG9pbnRfQ0EwHhcNMjYxMTAxMTgyNzIy
-        WhcNMjkxMDMxMTgyNzIyWjAcMRowGAYDVQQDDBFNeVNRTF9FbmRwb2ludF9DQTCC
-        ASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBANwF+DmJdMXQT8Uslq/+dTnN
-        l4PlrdpH06HG2TKHgPp+05pb3UlyTecvbfFzMXrN3rQnBsXMPn1QZE88eTEt34T9
-        ec0IncysQv0X2MgTC1E3XuwgQfc+9nDnamA6Lza6k98LXwum8ecyoAb8PMVstjxP
-        MOCDm1kuJheDly32rDRUnEpkTUfBTk0epTvje7q6OkRqQIYtScqyWhGevOVXBF56
-        bU/br2ga9Y35mOxt6ae6hZnd1RbXQtazN7DLbUd+t5Fz/kBwLP4HyXQiqwMpmPcV
-        FbVqv1rcrymOFJ5hOgsdhLdxFnAk/CZbbvpeGKXedqKEhC3kcKkM38aO+rW9ta0C
-        AwEAAaNTMFEwHQYDVR0OBBYEFF7WXvmlOakI/KYIfngdqQXAgUsuMB8GA1UdIwQY
-        MBaAFF7WXvmlOakI/KYIfngdqQXAgUsuMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZI
-        hvcNAQELBQADggEBAJcN0aHpD5pPBE1mwBKJ6PaWpTsa1lZIGJW4nnj7Wfomjnu1
-        VLRW53q6L8pDIcX+LPDg+zGGm8ckrlxBE2sPgH0YVbBo1vj67eEyy4PGNMtJrsAg
-        /w/8xX8s1335V3ug2mNDnWmS1XcCZq5ZbK98mQYF8Vak08rapqb3WWytDBwCCTJ5
-        EY8N+zYQgcUsdSPWsdzvjfMxM04xica9EBsqlV+3QKYwtxumVOjoJQ8MuaSb3WJA
-        Pq7J4KKUc3TCaRgGvRWLQtuxSZey4nanMFsXFF2SOdxdTr6Fon5l4tKB+KnmZ0DX
-        gx6IHUcXDevevzW4hET8uQEHsUfaYBr70F74X0s=
+        MIIDGTCCAgGgAwIBAgIUaAMGfF5iLvd5SWASXtOK/DQKUG4wDQYJKoZIhvcNAQEL
+        BQAwHDEaMBgGA1UEAwwRTXlTUUxfRW5kcG9pbnRfQ0EwHhcNMjYxMjA4MTYzMzA4
+        WhcNMjkxMjA3MTYzMzA4WjAcMRowGAYDVQQDDBFNeVNRTF9FbmRwb2ludF9DQTCC
+        ASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAJhFruG6JM8OVYCSM8Fxhzwo
+        NblHyQOBhGlSdIAKxEsZ5q6qjYu+XvBrKcmQ+sZr6u8mO9YUFOzngS46OvbtIybq
+        yQXvCaBNiJiPXhTW6TrhxiMqHWXn3hhn+Hvlg1FOpDgSR0ycHqyJQHOaw8jypD88
+        3h6oeo5WTjRgaKMfwftI9M9Bx9+/3Hrw4XiREULnOVRFt7CS+E37NTzHuOhQzd0P
+        gTq3W0UgK4KY2Sn/RgzDgokmNl2l1UEfOneaNteqq/ewmk0a2ZW2R5NfDumX8Y42
+        j2yGacJrNa4PV8cWwoKtXSZxy49+YJiM7bjhyb2N7AOZciSSW2dI6t/FAZiKrWMC
+        AwEAAaNTMFEwHQYDVR0OBBYEFAx8aaimHOzGOjnJkrGwprHf+yLEMB8GA1UdIwQY
+        MBaAFAx8aaimHOzGOjnJkrGwprHf+yLEMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZI
+        hvcNAQELBQADggEBAByO2pFdJNbI2jBVpBwhjn77WqfYAsQlvDyDG2axB0P1b1Wl
+        05an32So6RiHJYux7mPBoZoe2UP6lE5cn2qJEsXlb6x/L0XAkoNnE8dxtq39aeFd
+        KhAWZUQym5nlZMdGyZkmAJIanHYxWU6L87cUudreRv91vjdGLKd2FBzzjVZ2IWUu
+        ZK6RcEk7kvPH7cjth5T1yorCYhc0kUcUA68tpZnGQ6KDni885845V0LamZ5slbu+
+        cys7kl4gi7rxUdfL9Dxf0sbwM2aohKt0x8D6rfzQdBHNixHXHkpixthiwtFrnkBz
+        iuNR7rNxRiVwFteSLeAOJOQdnCjPQ6DzrWFYuio=
         -----END CERTIFICATE-----
       mysql-node-2-ca.pem: |
         -----BEGIN CERTIFICATE-----
