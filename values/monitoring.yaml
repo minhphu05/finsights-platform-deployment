@@ -203,6 +203,11 @@ alloy:
         }
 
         loki.process "kubernetes_pods" {
+          stage.drop {
+            older_than          = "72h"
+            drop_counter_reason = "outside_retention_window"
+          }
+
           stage.static_labels {
             values = {
               cluster = "finsights-k3s",
