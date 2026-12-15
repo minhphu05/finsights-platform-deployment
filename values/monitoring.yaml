@@ -10,7 +10,7 @@ grafana:
     storageClassName: local-path
     size: 2Gi
   service:
-    # Tailscale Funnel on the VPS proxies /grafana to this local NodePort.
+  # Tailscale Funnel strips /grafana before proxying to this local NodePort.
     # UFW does not allow direct public access to this NodePort.
     type: NodePort
     nodePort: 32004
@@ -23,7 +23,7 @@ grafana:
   grafana.ini:
     server:
       root_url: https://finsights-prod-node-01.tail73ddb8.ts.net:10000/grafana/
-      serve_from_sub_path: true
+      serve_from_sub_path: false
   resources:
     requests:
       cpu: 50m
