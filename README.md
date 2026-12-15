@@ -84,6 +84,6 @@ ArgoCD sẽ tự động triển khai theo thứ tự:
 4. `applications/finsights-backend.yaml` ➡️ Backend API gateway và các service nội bộ (namespace `finsights-platform`)
 5. `applications/monitoring-stack.yaml` ➡️ Monitoring stack (namespace `monitoring`)
 
-Monitoring dùng chart packages đã pin version trong `charts/monitoring-stack/charts/`; Grafana chỉ mở ClusterIP, Prometheus giữ metrics 7 ngày, Loki giữ logs 72 giờ. Chi tiết và lệnh lấy Grafana admin password nằm trong `charts/monitoring-stack/README.md`.
+Monitoring dùng chart packages đã pin version trong `charts/monitoring-stack/charts/`; Grafana được publish dưới path `/grafana/` qua Tailscale Funnel, Prometheus giữ metrics 7 ngày, Loki giữ logs 72 giờ. Chi tiết và lệnh lấy Grafana admin password nằm trong `charts/monitoring-stack/README.md`.
 
 Backend images được build và push lên GHCR bởi workflow trong repo `finsights-backend`. Workflow cập nhật tag SHA trong Helm values của repo backend; Argo CD theo dõi tag đó và rollout các Deployment. Secret runtime của MySQL, JWT và RabbitMQ được quản lý riêng trong Kubernetes, không lưu tại repo này.
