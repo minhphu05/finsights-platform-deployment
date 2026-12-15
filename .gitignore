@@ -13,6 +13,10 @@ Thumbs.db
 *.lock
 .helm/
 
+# Vendor reproducible monitoring chart dependencies for ArgoCD.
+!charts/monitoring-stack/Chart.lock
+!charts/monitoring-stack/charts/*.tgz
+
 # Temporary / Secrets
 *.tmp
 *.bak

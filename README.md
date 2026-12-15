@@ -15,17 +15,20 @@ finsights-platform-deployment/
 │   ├── postgresql.yaml              # Khai báo triển khai Shared PostgreSQL cho Tools
 │   ├── dagster.yaml                 # Khai báo triển khai Dagster Orchestration & Pipelines
 │   ├── rabbitmq.yaml                # Khai báo broker cho backend services
-│   └── finsights-backend.yaml       # Trỏ Argo CD tới Helm chart trong finsights-backend
+│   ├── finsights-backend.yaml       # Trỏ Argo CD tới Helm chart trong finsights-backend
+│   └── monitoring-stack.yaml        # Grafana, Prometheus, Loki, Alloy, Node Exporter
 ├── charts/                          # Danh mục các Helm charts nội bộ
 │   ├── redis/                       # Bitnami Redis High-Availability Chart chuẩn
 │   ├── postgresql/                  # Bitnami PostgreSQL 16 Chart chuẩn (Shared Tools DB)
 │   ├── dagster/                     # Dagster Production Chart (Webserver, Daemon, User Code)
-│   └── rabbitmq/                    # Single-node broker cho backend services
+│   ├── rabbitmq/                    # Single-node broker cho backend services
+│   └── monitoring-stack/            # Umbrella chart với upstream charts đã vendor
 └── values/                          # File values tùy biến theo từng môi trường
     ├── redis-dev.yaml               # Cấu hình Standalone (tiết kiệm tài nguyên cho dev)
     ├── redis.yaml                   # Cấu hình Production Replication (HA, local-path, database-node=true)
     ├── postgresql.yaml              # Cấu hình Shared PostgreSQL (tools_db, dagster db, NodePort 30432)
-    └── dagster.yaml                 # Cấu hình Dagster (kết nối PostgreSQL nội bộ, MySQL Tokyo & Singapore)
+    ├── dagster.yaml                 # Cấu hình Dagster (kết nối PostgreSQL nội bộ, MySQL Tokyo & Singapore)
+    └── monitoring.yaml              # Cấu hình monitoring; Loki giữ logs 72 giờ
 ```
 
 ---
@@ -79,5 +82,8 @@ ArgoCD sẽ tự động triển khai theo thứ tự:
 2. `applications/postgresql.yaml` ➡️ PostgreSQL Tools (namespace `finsights-platform`)
 3. `applications/dagster.yaml` ➡️ Dagster Platform (namespace `orchestration`)
 4. `applications/finsights-backend.yaml` ➡️ Backend API gateway và các service nội bộ (namespace `finsights-platform`)
+5. `applications/monitoring-stack.yaml` ➡️ Monitoring stack (namespace `monitoring`)
+
+Monitoring dùng chart packages đã pin version trong `charts/monitoring-stack/charts/`; Grafana chỉ mở ClusterIP, Prometheus giữ metrics 7 ngày, Loki giữ logs 72 giờ. Chi tiết và lệnh lấy Grafana admin password nằm trong `charts/monitoring-stack/README.md`.
 
 Backend images được build và push lên GHCR bởi workflow trong repo `finsights-backend`. Workflow cập nhật tag SHA trong Helm values của repo backend; Argo CD theo dõi tag đó và rollout các Deployment. Secret runtime của MySQL, JWT và RabbitMQ được quản lý riêng trong Kubernetes, không lưu tại repo này.
