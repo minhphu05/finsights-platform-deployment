@@ -16,6 +16,10 @@ grafana:
     nodePort: 32004
   ingress:
     enabled: false
+  # The existing PVC is already writable by Grafana's UID; avoid an init
+  # container chown that the local-path volume rejects during rollouts.
+  initChownData:
+    enabled: false
   grafana.ini:
     server:
       root_url: https://finsights-prod-node-01.tail73ddb8.ts.net:10000/grafana/
