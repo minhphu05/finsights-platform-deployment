@@ -1,0 +1,62 @@
+replicaCount: 1
+
+image:
+  repository: apache/kafka
+  tag: "4.3.2"
+  pullPolicy: IfNotPresent
+
+# Keep this ID unchanged for the lifetime of this PVC.
+clusterId: "sag9bjGoS0wUcoNdiwrJkg"
+
+service:
+  name: kafka
+  port: 9092
+
+headlessService:
+  name: kafka-headless
+  controllerPort: 9093
+
+storage:
+  storageClassName: local-path
+  size: 20Gi
+
+nodeSelector:
+  kubernetes.io/hostname: finsights-prod-node-01
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 768Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+jvm:
+  heapOpts: "-Xms256m -Xmx512m"
+
+kafka:
+  config:
+    KAFKA_NODE_ID: "1"
+    KAFKA_PROCESS_ROLES: "broker,controller"
+    KAFKA_LISTENERS: "CONTROLLER://:9093,PLAINTEXT://:9092"
+    KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka.finsights-platform.svc.cluster.local:9092"
+    KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT"
+    KAFKA_INTER_BROKER_LISTENER_NAME: "PLAINTEXT"
+    KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+    KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka-0.kafka-headless.finsights-platform.svc.cluster.local:9093"
+    KAFKA_LOG_DIRS: "/var/lib/kafka/data"
+    KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+    KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+    KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+    KAFKA_DEFAULT_REPLICATION_FACTOR: "1"
+    KAFKA_MIN_INSYNC_REPLICAS: "1"
+    KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+    KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: "1"
+    KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: "1"
+
+networkPolicy:
+  enabled: true
+  allowedNamespaces:
+    - finsights-platform
+    - orchestration

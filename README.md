@@ -15,6 +15,7 @@ finsights-platform-deployment/
 │   ├── postgresql.yaml              # Khai báo triển khai Shared PostgreSQL cho Tools
 │   ├── dagster.yaml                 # Khai báo triển khai Dagster Orchestration & Pipelines
 │   ├── rabbitmq.yaml                # Khai báo broker cho backend services
+│   ├── kafka.yaml                   # Khai báo Kafka KRaft broker nội bộ
 │   ├── finsights-backend.yaml       # Trỏ Argo CD tới Helm chart trong finsights-backend
 │   └── monitoring-stack.yaml        # Grafana, Prometheus, Loki, Alloy, Node Exporter
 ├── charts/                          # Danh mục các Helm charts nội bộ
@@ -22,12 +23,14 @@ finsights-platform-deployment/
 │   ├── postgresql/                  # Bitnami PostgreSQL 16 Chart chuẩn (Shared Tools DB)
 │   ├── dagster/                     # Dagster Production Chart (Webserver, Daemon, User Code)
 │   ├── rabbitmq/                    # Single-node broker cho backend services
+│   ├── kafka/                       # Single-node Apache Kafka KRaft broker
 │   └── monitoring-stack/            # Umbrella chart với upstream charts đã vendor
 └── values/                          # File values tùy biến theo từng môi trường
     ├── redis-dev.yaml               # Cấu hình Standalone (tiết kiệm tài nguyên cho dev)
     ├── redis.yaml                   # Cấu hình Production Replication (HA, local-path, database-node=true)
     ├── postgresql.yaml              # Cấu hình Shared PostgreSQL (tools_db, dagster db, NodePort 30432)
     ├── dagster.yaml                 # Cấu hình Dagster (kết nối PostgreSQL nội bộ, MySQL Tokyo & Singapore)
+    ├── kafka.yaml                   # Sizing Kafka theo tài nguyên hai node K3s
     └── monitoring.yaml              # Cấu hình monitoring; Loki giữ logs 72 giờ
 ```
 
@@ -87,3 +90,7 @@ ArgoCD sẽ tự động triển khai theo thứ tự:
 Monitoring dùng chart packages đã pin version trong `charts/monitoring-stack/charts/`; Grafana được publish dưới path `/grafana/` qua Tailscale Funnel, Prometheus giữ metrics 7 ngày, Loki giữ logs 72 giờ. Chi tiết và lệnh lấy Grafana admin password nằm trong `charts/monitoring-stack/README.md`.
 
 Backend images được build và push lên GHCR bởi workflow trong repo `finsights-backend`. Workflow cập nhật tag SHA trong Helm values của repo backend; Argo CD theo dõi tag đó và rollout các Deployment. Secret runtime của MySQL, JWT và RabbitMQ được quản lý riêng trong Kubernetes, không lưu tại repo này.
+
+### Kafka (KRaft)
+
+`applications/kafka.yaml` được phát hiện tự động bởi `root-platform-apps`. Kafka chạy một broker/controller với PVC `20Gi` trên `finsights-prod-node-01`; endpoint nội bộ là `kafka.finsights-platform.svc.cluster.local:9092`. Vì đây là cấu hình một node, Kafka chưa có HA hoặc khả năng phục hồi khi node/disk mất. RabbitMQ đang được giữ ở `replicaCount: 0`; các service dùng RabbitMQ cần được chuyển cấu hình sang Kafka trước khi luồng message hoạt động trở lại. Xem [charts/kafka/README.md](charts/kafka/README.md) trước khi mở kết nối cho workload mới.

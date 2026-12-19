@@ -1,0 +1,13 @@
+apiVersion: v2
+name: kafka
+description: Single-node Apache Kafka KRaft broker for the Finsights platform
+type: application
+version: 0.1.0
+appVersion: "4.3.2"
+home: https://kafka.apache.org/
+sources:
+  - https://github.com/apache/kafka
+keywords:
+  - kafka
+  - kraft
+  - messaging
